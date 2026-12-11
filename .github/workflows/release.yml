@@ -96,7 +96,9 @@ jobs:
       - name: Sign image by digest
         env:
           DIGEST: ${{ steps.image.outputs.digest }}
-        run: cosign sign --yes "${IMAGE}@${DIGEST}"
+        run: |
+          cosign signing-config create --with-default-rekor-v2 --out signing-config.json
+          cosign sign --signing-config signing-config.json --yes "${IMAGE}@${DIGEST}"
 
       - name: Create SPDX SBOM
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -139,12 +141,12 @@ jobs:
       - name: Create Cosign SBOM attestation
         env:
           DIGEST: ${{ steps.image.outputs.digest }}
-        run: cosign attest --yes --type spdxjson --predicate sbom.spdx.json "${IMAGE}@${DIGEST}"
+        run: cosign attest --signing-config signing-config.json --yes --type spdxjson --predicate sbom.spdx.json "${IMAGE}@${DIGEST}"
 
       - name: Create Cosign vulnerability attestation
         env:
           DIGEST: ${{ steps.image.outputs.digest }}
-        run: cosign attest --yes --type vuln --predicate trivy-vuln.json "${IMAGE}@${DIGEST}"
+        run: cosign attest --signing-config signing-config.json --yes --type vuln --predicate trivy-vuln.json "${IMAGE}@${DIGEST}"
 
       - name: Record image digest
         env:
